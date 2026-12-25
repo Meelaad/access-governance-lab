@@ -1,5 +1,6 @@
 import argparse
 import csv
+from datetime import date
 import org
 
 
@@ -37,8 +38,10 @@ def main():
             print(f"{step['user']}: freeze ({step['reason']})")
             if args.apply:
                 org.update("UserLogin", login[0]["Id"], {"IsFrozen": True})
+        elif step["expires"] and step["expires"] < date.today().isoformat():
+            print(f"{step['user']}: acceptance expired on {step['expires']}, needs re-approval from {step['risk_owner']}")
         else:
-            print(f"{step['user']}: accepted, no change")
+            print(f"{step['user']}: accepted by {step['risk_owner']} until {step['expires']}, no change")
 
     if not args.apply:
         print("dry run, nothing changed. run again with --apply")
