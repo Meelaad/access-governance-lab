@@ -3,6 +3,7 @@
     <fullName>Approved__c</fullName>
     <defaultValue>false</defaultValue>
     <label>Approved</label>
+    <securityClassification>Internal</securityClassification>
     <trackHistory>true</trackHistory>
     <type>Checkbox</type>
 </CustomField>

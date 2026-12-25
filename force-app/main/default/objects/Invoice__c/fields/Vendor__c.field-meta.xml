@@ -6,5 +6,6 @@
     <referenceTo>Vendor__c</referenceTo>
     <relationshipLabel>Invoices</relationshipLabel>
     <relationshipName>Invoices</relationshipName>
+    <securityClassification>Internal</securityClassification>
     <type>Lookup</type>
 </CustomField>

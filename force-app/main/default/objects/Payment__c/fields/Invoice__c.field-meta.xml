@@ -6,6 +6,7 @@
     <referenceTo>Invoice__c</referenceTo>
     <relationshipLabel>Payments</relationshipLabel>
     <relationshipName>Payments</relationshipName>
+    <securityClassification>Internal</securityClassification>
     <trackHistory>true</trackHistory>
     <type>Lookup</type>
 </CustomField>

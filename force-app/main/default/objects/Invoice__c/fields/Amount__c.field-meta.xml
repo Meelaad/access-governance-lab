@@ -4,5 +4,6 @@
     <label>Amount</label>
     <precision>16</precision>
     <scale>2</scale>
+    <securityClassification>Internal</securityClassification>
     <type>Currency</type>
 </CustomField>
