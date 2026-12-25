@@ -1,0 +1,9 @@
+user,active,finding,detail
+integ,yes,privileged access,perm:ViewAllData from profile: Analytics Cloud Integration User
+OEPIC,frozen,privileged access,perm:ModifyAllData from profile: System Administrator; perm:ViewAllData from profile: System Administrator; perm:ManageUsers from profile: System Administrator; perm:AuthorApex from profile: System Administrator; perm:CustomizeApplication from profile: System Administrator; perm:ManageProfilesPermissionsets from profile: System Administrator
+OEPIC,frozen,can export restricted data,Vendor__c.Bank_Account__c:read from profile: System Administrator; perm:ExportReport from profile: System Administrator
+OEPIC,frozen,not covered by the role policy,"no role in the policy, has Developer_Edition, Experience_Profile_Manager"
+srivera,yes,can export restricted data,Vendor__c.Bank_Account__c:read from AP_Vendor_Maintenance; perm:ExportReport from profile: Standard Platform User
+tek,yes,privileged access,perm:ModifyAllData from profile: System Administrator; perm:ViewAllData from profile: System Administrator; perm:ManageUsers from profile: System Administrator; perm:AuthorApex from profile: System Administrator; perm:CustomizeApplication from profile: System Administrator; perm:ManageProfilesPermissionsets from profile: System Administrator
+tek,yes,can export restricted data,Vendor__c.Bank_Account__c:read from profile: System Administrator; perm:ExportReport from profile: System Administrator
+tek,yes,not covered by the role policy,"no role in the policy, has ServiceUserPsl"
