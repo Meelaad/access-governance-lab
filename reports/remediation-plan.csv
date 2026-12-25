@@ -8,3 +8,8 @@ remove,mlee,View_All_Data,Not part of the Sales Analyst role. Breaks SOD-06.,,
 freeze,OEPIC,,Unused second System Administrator created with the org. Frozen.,,
 accept,tek,,"Only active System Administrator account. Compensating controls: field history on the vendor bank account and the payment amount, invoice and approval, and a weekly independent review of that history and the Setup Audit Trail.",VP Finance,2027-03-31
 accept,integ,,Built-in CRM Analytics integration user. No interactive login and View All Data comes from its locked standard profile.,Salesforce platform owner,2027-12-31
+remove,tek,AgentforceServiceAgentBuilder,Agentforce agent builder that came with the org. No role is approved for AI features.,,
+remove,tek,CopilotSalesforceAdmin,Copilot admin access that came with the org. No role is approved for AI features.,,
+remove,tek,EinsteinGPTPromptTemplateManager,Prompt template access that came with the org. No role is approved for AI features.,,
+remove,tek,GenieAdmin,Data Cloud admin that came with the org. No role is approved for AI features.,,
+remove,OEPIC,GenieAdmin,Data Cloud admin on the frozen second admin. No role is approved for AI features.,,
