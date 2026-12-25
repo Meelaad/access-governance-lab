@@ -1,4 +1,4 @@
-from analyze import conflicts, effective, load_rules, other_findings, role_access, status
+from analyze import assigned_names, conflicts, effective, load_rules, other_findings, role_access, status
 
 
 def assignment(user, ps_id, name, profile=None):
@@ -28,6 +28,20 @@ u1 = effective("u1", assignments, grants)
 assert u1["perm:ExportReport"] == {"profile: Standard User"}
 assert u1["Vendor__c:create"] == {"AP_Vendor_Maintenance"}
 assert effective("nobody", assignments, grants) == {}
+
+# field permissions only count with access to the object
+grants["fo"] = {"Vendor__c.Bank_Account__c:edit", "Vendor__c.Bank_Account__c:read", "Vendor__c:read"}
+grants["va"] = {"perm:ViewAllData", "Payment__c.Amount__c:read"}
+field_only = effective("u4", [assignment("u4", "fo", "Field_Only")], grants)
+assert "Vendor__c.Bank_Account__c:read" in field_only
+assert "Vendor__c.Bank_Account__c:edit" not in field_only
+assert "Payment__c.Amount__c:read" in effective("u5", [assignment("u5", "va", "View_All_Data")], grants)
+
+# an assignment that isn't active gives nothing
+expired = assignment("u6", "pa", "AP_Payment_Approval")
+expired["IsActive"] = False
+assert effective("u6", [expired], grants) == {}
+assert assigned_names("u6", [expired]) == []
 
 # vendor maintenance + payment approval breaks SOD-01 and SOD-02
 found = {rule["id"] for rule, a, b in conflicts(u1, rules)}

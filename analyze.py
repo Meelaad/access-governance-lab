@@ -30,7 +30,7 @@ def status(u):
 
 
 def fetch_assignments():
-    return org.query("SELECT AssigneeId, PermissionSetId, PermissionSet.Name, PermissionSet.IsOwnedByProfile, "
+    return org.query("SELECT AssigneeId, IsActive, PermissionSetId, PermissionSet.Name, PermissionSet.IsOwnedByProfile, "
                      "PermissionSet.Profile.Name, PermissionSetGroup.DeveloperName "
                      "FROM PermissionSetAssignment WHERE Assignee.UserType = 'Standard'")
 
@@ -62,23 +62,39 @@ def fetch_grants():
         for action in ACTIONS:
             if r["Permissions" + action]:
                 add(r["ParentId"], f"{r['SobjectType']}:{action.lower()}")
-    for r in org.query("SELECT ParentId, Field FROM FieldPermissions "
-                       f"WHERE PermissionsEdit = true AND SobjectType IN ({objects})"):
-        add(r["ParentId"], r["Field"] + ":edit")
+    for r in org.query("SELECT ParentId, Field, PermissionsRead, PermissionsEdit FROM FieldPermissions "
+                       f"WHERE SobjectType IN ({objects})"):
+        if r["PermissionsRead"]:
+            add(r["ParentId"], r["Field"] + ":read")
+        if r["PermissionsEdit"]:
+            add(r["ParentId"], r["Field"] + ":edit")
     names = {r["Id"]: r["DeveloperName"] for r in org.query("SELECT Id, DeveloperName FROM CustomPermission")}
     for r in org.query("SELECT ParentId, SetupEntityId FROM SetupEntityAccess WHERE SetupEntityType = 'CustomPermission'"):
         add(r["ParentId"], "custom:" + names.get(r["SetupEntityId"], r["SetupEntityId"]))
     return grants
 
 
-# a user's access is everything from their profile, permission sets and groups added together
+# field permissions only count with the object access behind them (or view/modify all data)
+def object_allows(token, perms):
+    if "." not in token:
+        return True
+    obj = token.split(".")[0]
+    if token.endswith(":edit"):
+        needed = [f"{obj}:create", f"{obj}:edit", "perm:ModifyAllData"]
+    else:
+        needed = [f"{obj}:read", "perm:ViewAllData", "perm:ModifyAllData"]
+    return any(t in perms for t in needed)
+
+
+# a user's access is everything from their profile, permission sets and groups added together.
+# inactive assignments are skipped
 def effective(user_id, assignments, grants):
     perms = {}
     for a in assignments:
-        if a["AssigneeId"] == user_id:
+        if a["AssigneeId"] == user_id and a.get("IsActive", True):
             for token in grants.get(a["PermissionSetId"], ()):
                 perms.setdefault(token, set()).add(source(a))
-    return perms
+    return {t: s for t, s in perms.items() if object_allows(t, perms)}
 
 
 def load_rules(path):
@@ -88,6 +104,12 @@ def load_rules(path):
         r["side_a"] = r["side_a"].split("|")
         r["side_b"] = r["side_b"].split("|")
     return rules
+
+
+# permission sets and groups a user has on top of their profile
+def assigned_names(user_id, assignments):
+    return sorted({source(a) for a in assignments if a["AssigneeId"] == user_id and a.get("IsActive", True)
+                   and not source(a).startswith("profile: ")})
 
 
 # a rule is broken when someone has at least one permission from each side
@@ -134,8 +156,11 @@ def fetch_set_ids():
 
 # what each role is meant to have, from the permission sets the policy allows it
 def role_access(policy, set_ids, grants):
-    return {role: set().union(*(grants.get(set_ids.get(name), set()) for name in names))
-            for role, names in policy.items()}
+    roles = {}
+    for role, names in policy.items():
+        perms = set().union(*(grants.get(set_ids.get(name), set()) for name in names))
+        roles[role] = {t for t in perms if object_allows(t, perms)}
+    return roles
 
 
 def write_csv(path, header, rows):
@@ -200,8 +225,7 @@ def main():
 
     findings = []
     for u in users:
-        assigned = sorted({source(a) for a in assignments
-                           if a["AssigneeId"] == u["Id"] and not source(a).startswith("profile: ")})
+        assigned = assigned_names(u["Id"], assignments)
         for kind, detail in other_findings(u, user_perms[u["Id"]], assigned, policy):
             findings.append([u["Alias"], status(u), kind, detail])
     write_csv(os.path.join(args.out, "access_findings.csv"), ["user", "active", "finding", "detail"], findings)
