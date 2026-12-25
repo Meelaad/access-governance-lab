@@ -6,10 +6,10 @@ import org
 
 OBJECTS = ["Vendor__c", "Invoice__c", "Payment__c"]
 SYSTEM_PERMS = ["ModifyAllData", "ViewAllData", "ManageUsers", "AuthorApex", "CustomizeApplication",
-                "AssignPermissionSets", "ExportReport"]
+                "AssignPermissionSets", "ManageProfilesPermissionsets", "ExportReport"]
 ACTIONS = ["Read", "Create", "Edit", "Delete"]
 PRIVILEGED = ["perm:ModifyAllData", "perm:ViewAllData", "perm:ManageUsers", "perm:AuthorApex",
-              "perm:CustomizeApplication"]
+              "perm:CustomizeApplication", "perm:ManageProfilesPermissionsets"]
 RISK_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
 
 

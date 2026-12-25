@@ -53,6 +53,11 @@ assert conflicts(effective("u2", assignments, grants), rules) == []
 # either side token is enough: assign permission sets counts the same as manage users
 assert [rule["id"] for rule, a, b in conflicts(effective("u3", assignments, grants), rules)] == ["SOD-05"]
 
+# someone who can assign permission sets and enter invoices can make themselves the approver
+grants["ad"] = {"perm:AssignPermissionSets", "Invoice__c:create"}
+admin_like = effective("u7", [assignment("u7", "ad", "Admin_Like")], grants)
+assert [rule["id"] for rule, a, b in conflicts(admin_like, rules)] == ["SOD-07"]
+
 # what a role is meant to have comes only from its allowed permission sets
 roles = role_access({"AP_Manager": ["AP_Payment_Approval"], "Typo": ["Not_A_Set"]},
                     {"AP_Payment_Approval": "pa"}, grants)
