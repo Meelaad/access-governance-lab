@@ -1,4 +1,4 @@
-from analyze import assigned_names, conflicts, effective, load_rules, other_findings, role_access, status
+from analyze import assigned_names, conflicts, effective, load_ai_features, load_rules, other_findings, role_access, status
 
 
 def assignment(user, ps_id, name, profile=None):
@@ -76,6 +76,22 @@ assert "inactive user still has access" in [k for k, d in other_findings(leaver,
 assert [k for k, d in other_findings(no_role, {}, ["GenieAdmin"], policy)] == ["not covered by the role policy"]
 assert [k for k, d in other_findings(no_role, {"perm:ModifyAllData": {"profile: System Administrator"}}, [], policy)] == \
     ["privileged access"]
+
+# reading a restricted field is only a finding together with export reports
+bank = "Vendor__c.Bank_Account__c"
+reader = {bank + ":read": {"AP_Vendor_Maintenance"}}
+assert other_findings(clerk, reader, ["AP_Invoice_Entry"], policy, [bank]) == []
+exporter = dict(reader, **{"perm:ExportReport": {"profile: Standard User"}})
+kinds = [k for k, d in other_findings(clerk, exporter, ["AP_Invoice_Entry"], policy, [bank])]
+assert kinds == ["can export restricted data"]
+assert other_findings(clerk, exporter, ["AP_Invoice_Entry"], policy) == []
+
+# ai permission sets get flagged unless the role policy allows them
+ai_features = load_ai_features("rules/ai_features.csv")
+kinds = [k for k, d in other_findings(no_role, {}, ["CopilotSalesforceAdmin", "ServiceUserPsl"], policy, (), ai_features)]
+assert kinds == ["AI feature access outside policy", "not covered by the role policy"]
+allowed = {"AP_Clerk": ["AP_Invoice_Entry", "EinsteinGPTPromptTemplateUser"]}
+assert other_findings(clerk, {}, ["AP_Invoice_Entry", "EinsteinGPTPromptTemplateUser"], allowed, (), ai_features) == []
 
 # frozen only matters for an active user, inactive wins
 assert status(clerk) == "yes"

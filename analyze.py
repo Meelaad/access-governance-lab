@@ -11,6 +11,8 @@ ACTIONS = ["Read", "Create", "Edit", "Delete"]
 PRIVILEGED = ["perm:ModifyAllData", "perm:ViewAllData", "perm:ManageUsers", "perm:AuthorApex",
               "perm:CustomizeApplication", "perm:ManageProfilesPermissionsets"]
 RISK_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+# data classification levels that shouldn't leave the org in a report export
+RESTRICTED = ["Confidential", "Restricted", "MissionCritical"]
 
 
 def fetch_users():
@@ -97,6 +99,16 @@ def effective(user_id, assignments, grants):
     return {t: s for t, s in perms.items() if object_allows(t, perms)}
 
 
+def fetch_classification():
+    fields = {}
+    for obj in OBJECTS:
+        for r in org.query("SELECT QualifiedApiName, SecurityClassification, ComplianceGroup FROM FieldDefinition "
+                           f"WHERE EntityDefinition.QualifiedApiName = '{obj}'"):
+            if r["QualifiedApiName"].endswith("__c"):
+                fields[f"{obj}.{r['QualifiedApiName']}"] = (r["SecurityClassification"] or "", r["ComplianceGroup"] or "")
+    return fields
+
+
 def load_rules(path):
     with open(path, newline="") as f:
         rules = list(csv.DictReader(f))
@@ -128,14 +140,21 @@ def explain(tokens, perms):
 
 
 # things that aren't SoD conflicts but still need a look in an access review
-def other_findings(user, perms, assigned, policy):
+def other_findings(user, perms, assigned, policy, restricted=(), ai_features=()):
     found = []
     admin = [t for t in PRIVILEGED if t in perms]
     if admin:
         found.append(("privileged access", explain(admin, perms)))
+    readable = [f + ":read" for f in restricted if f + ":read" in perms]
+    if readable and "perm:ExportReport" in perms:
+        found.append(("can export restricted data", explain(readable + ["perm:ExportReport"], perms)))
     if not user["IsActive"] and assigned:
         found.append(("inactive user still has access", ", ".join(assigned)))
     role = role_of(user)
+    ai = [name for name in assigned if name not in policy.get(role, [])
+          and any(f["pattern"].lower() in name.lower() for f in ai_features)]
+    if ai:
+        found.append(("AI feature access outside policy", ", ".join(ai)))
     if role in policy:
         extra = [name for name in assigned if name not in policy[role]]
         if extra:
@@ -148,6 +167,11 @@ def other_findings(user, perms, assigned, policy):
 def load_policy(path):
     with open(path, newline="") as f:
         return {r["role"]: r["allowed_permission_sets"].split("|") for r in csv.DictReader(f)}
+
+
+def load_ai_features(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
 
 
 def fetch_set_ids():
@@ -186,6 +210,7 @@ def main():
     parser = argparse.ArgumentParser(description="check who can do what in the salesforce org")
     parser.add_argument("--rules", default="rules/sod_rules.csv")
     parser.add_argument("--policy", default="rules/role_policy.csv")
+    parser.add_argument("--ai-features", default="rules/ai_features.csv")
     parser.add_argument("--out", default="output", help="folder for the csv results")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -223,10 +248,21 @@ def main():
     for r in rows:
         print(f"  {r[3]:<8} {r[2]}  {r[0]:<8} {r[4]}")
 
+    classification = fetch_classification()
+    write_csv(os.path.join(args.out, "data_classification.csv"), ["field", "classification", "compliance"],
+              [[f, level, group] for f, (level, group) in sorted(classification.items())])
+    restricted = sorted(f for f, (level, group) in classification.items() if level in RESTRICTED)
+    unclassified = sorted(f for f, (level, group) in classification.items() if not level)
+    print()
+    print(f"{len(classification)} custom fields, {len(restricted)} restricted, {len(unclassified)} with no classification")
+    for f in unclassified:
+        print(f"  no classification: {f}")
+
+    ai_features = load_ai_features(args.ai_features)
     findings = []
     for u in users:
         assigned = assigned_names(u["Id"], assignments)
-        for kind, detail in other_findings(u, user_perms[u["Id"]], assigned, policy):
+        for kind, detail in other_findings(u, user_perms[u["Id"]], assigned, policy, restricted, ai_features):
             findings.append([u["Alias"], status(u), kind, detail])
     write_csv(os.path.join(args.out, "access_findings.csv"), ["user", "active", "finding", "detail"], findings)
     print()
