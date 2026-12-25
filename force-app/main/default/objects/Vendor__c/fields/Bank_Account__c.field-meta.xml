@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Bank_Account__c</fullName>
+    <businessStatus>Active</businessStatus>
+    <complianceGroup>PII</complianceGroup>
     <label>Bank Account</label>
     <length>34</length>
+    <securityClassification>Restricted</securityClassification>
     <trackHistory>true</trackHistory>
     <type>Text</type>
 </CustomField>
