@@ -1,0 +1,7 @@
+field,classification,compliance
+Invoice__c.Amount__c,,
+Invoice__c.Vendor__c,,
+Payment__c.Amount__c,,
+Payment__c.Approved__c,,
+Payment__c.Invoice__c,,
+Vendor__c.Bank_Account__c,Restricted,PII
