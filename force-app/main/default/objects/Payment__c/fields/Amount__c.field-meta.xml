@@ -4,5 +4,6 @@
     <label>Amount</label>
     <precision>16</precision>
     <scale>2</scale>
+    <trackHistory>true</trackHistory>
     <type>Currency</type>
 </CustomField>

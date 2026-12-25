@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_Payments_Are_Locked</fullName>
+    <active>true</active>
+    <description>Locks the amount and invoice of an approved payment. Approved has to be unchecked first, and then someone with Approve Payments approves it again.</description>
+    <errorConditionFormula>AND(
+    PRIORVALUE(Approved__c),
+    Approved__c,
+    OR(ISCHANGED(Amount__c), ISCHANGED(Invoice__c))
+)</errorConditionFormula>
+    <errorMessage>Approved payments are locked. Uncheck Approved before changing the amount or invoice, then it has to be approved again.</errorMessage>
+</ValidationRule>
