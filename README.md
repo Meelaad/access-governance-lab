@@ -112,6 +112,13 @@ To test the payment lock I gave my admin account AP_Payment_Approval for a minut
 
 Tracking field read access also caught a mistake in the October report. I wrote that mlee could read vendor bank accounts with View All Data. View All Data doesn't get around field-level security, and nothing mlee had gave read on that field. The report is fixed in version 2.0.
 
+## Review workflow
+The review as a Visio swimlane, across the org, analyze.py, remediate.py, the access reviewer and the risk owner ([diagrams/sod-review.vsdx](diagrams/sod-review.vsdx)).
+
+![SoD review swimlane](diagrams/sod-review.png)
+
+The scripts pull the effective permissions, flag the findings and make the removals and freezes in remediation-plan.csv. The metadata fixes, like the payment lock and the field classifications, go in separately with sf project deploy start. Grouping and rating the findings, writing the plan, signing off on accepted risks with an expiry date and comparing the two runs are done by hand. In this lab I played both people, but in a real org the risk owner has to be someone else, or people end up approving their own exceptions.
+
 ## Risk report
 [reports/sod-risk-report.pdf](reports/sod-risk-report.pdf) has the scope, method and rules, then a rating for each of the 12 findings (likelihood and impact), who owns it, the fix, what risk is left, and recommendations. Version 2.0 adds the December follow-up and a revision history.
 
